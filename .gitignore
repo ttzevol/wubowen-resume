@@ -22,3 +22,8 @@ node_modules
 *.njsproj
 *.sln
 *.sw?
+
+# Local design, planning, and review records
+.impeccable/
+PRODUCT.md
+DESIGN.md

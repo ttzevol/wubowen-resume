@@ -1,383 +1,232 @@
-import { useState, useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import * as zhResume from './resume-data'
+import * as enResume from './resume-data-en'
+import { translations, LANGUAGE_KEY, detectBrowserLanguage, readLanguageMode, saveLanguageMode } from './i18n'
 import './App.css'
 
-// WebGL Gradient Background
-function AtmospherePanel({ name, title, email }) {
-  const canvasRef = useRef(null)
+const fileDescriptors = [
+  { id: 'about', kind: 'computer', extension: 'TXT' },
+  { id: 'experience', kind: 'document', extension: 'DOC' },
+  { id: 'projects', kind: 'folder', extension: 'DIR' },
+  { id: 'skills', kind: 'disk', extension: 'SYS' },
+  { id: 'contact', kind: 'mail', extension: 'MSG' },
+]
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    let animationId
-    let time = 0
+const LocaleContext = createContext(null)
+const useLocale = () => useContext(LocaleContext)
 
-    const resize = () => {
-      canvas.width = canvas.offsetWidth
-      canvas.height = canvas.offsetHeight
-    }
-    resize()
-    window.addEventListener('resize', resize)
-
-    const colors = {
-      top: { r: 160, g: 174, b: 227 },
-      mid: { r: 235, g: 195, b: 168 },
-      bottom: { r: 255, g: 107, b: 74 }
-    }
-
-    const noise = (x, y, t) => {
-      const s = Math.sin(x * 12.9898 + y * 78.233 + t * 0.1) * 43758.5453123
-      return s - Math.floor(s)
-    }
-
-    const draw = () => {
-      time += 0.016
-      const { width, height } = canvas
-      const gradient = ctx.createLinearGradient(0, 0, 0, height)
-      const shift = Math.sin(time * 0.3) * 0.05
-      gradient.addColorStop(0, `rgb(${colors.top.r}, ${colors.top.g + shift * 20}, ${colors.top.b})`)
-      gradient.addColorStop(0.5, `rgb(${colors.mid.r}, ${colors.mid.g}, ${colors.mid.b})`)
-      gradient.addColorStop(1, `rgb(${colors.bottom.r}, ${colors.bottom.g}, ${colors.bottom.b})`)
-      ctx.fillStyle = gradient
-      ctx.fillRect(0, 0, width, height)
-      const imageData = ctx.getImageData(0, 0, width, height)
-      const data = imageData.data
-      for (let i = 0; i < data.length; i += 4) {
-        const x = (i / 4) % width
-        const y = Math.floor((i / 4) / width)
-        const n = noise(x, y, time) * 0.08 - 0.04
-        data[i] = Math.min(255, Math.max(0, data[i] + n * 255))
-        data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + n * 255))
-        data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + n * 255))
-      }
-      ctx.putImageData(imageData, 0, 0)
-      ctx.save()
-      ctx.globalAlpha = 0.03
-      for (let i = 0; i < 3; i++) {
-        ctx.beginPath()
-        ctx.moveTo(0, height * (0.3 + i * 0.2))
-        for (let x = 0; x <= width; x += 10) {
-          const y = height * (0.3 + i * 0.2) + Math.sin((x / width) * 6 + time * 0.5 + i) * 30
-          ctx.lineTo(x, y)
-        }
-        ctx.lineTo(width, height)
-        ctx.lineTo(0, height)
-        ctx.closePath()
-        ctx.fillStyle = '#ffffff'
-        ctx.fill()
-      }
-      ctx.restore()
-      animationId = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => {
-      window.removeEventListener('resize', resize)
-      cancelAnimationFrame(animationId)
-    }
-  }, [])
-
-  return (
-    <div className="panel-atmosphere">
-      <canvas ref={canvasRef} className="webgl-canvas" />
-      <div className="identity-content">
-        <div className="identity-dots">
-          <div className="dot" />
-          <div className="dot" />
-          <div className="dot" />
-        </div>
-        <div className="identity-bottom">
-          <div className="identity-name">{name}</div>
-          <div className="identity-title">{title}</div>
-          <div className="identity-contact">{email}</div>
-        </div>
-      </div>
-    </div>
-  )
+function PixelWordmark() {
+  const glyphs = [
+    ['11110','10001','10001','11110','10001','10001','11110'],
+    ['01110','10001','10001','10001','10001','10001','01110'],
+    ['10001','10001','10001','10101','10101','11011','10001'],
+    ['11111','10000','10000','11110','10000','10000','11111'],
+    ['10001','11001','11001','10101','10011','10011','10001'],
+  ]
+  return <svg className="pixel-wordmark" viewBox="0 0 33 7" aria-hidden="true" shapeRendering="crispEdges">{glyphs.flatMap((glyph, letter) => glyph.flatMap((row, y) => [...row].flatMap((pixel, x) => pixel === '1' ? <rect key={`${letter}-${x}-${y}`} x={letter * 6 + x} y={y} width="1" height="1" fill="currentColor" /> : [])))}<rect x="31" y="5" width="2" height="2" fill="#747b61" /></svg>
 }
 
-function SectionHeader({ title, date }) {
-  return (
-    <div className="section-header">
-      <div className="header-title-group">
-        <span className="micro-label" style={{ margin: 0 }}>{title}</span>
-        <span className="header-symbols">✦ ⬩ ▾</span>
-      </div>
-      {date && <div className="header-date">{date}</div>}
-    </div>
-  )
+function PixelIcon({ kind = 'document', className = '' }) {
+  return <svg className={`pixel-icon ${className}`} viewBox="0 0 32 32" aria-hidden="true" shapeRendering="crispEdges">
+    {kind === 'computer' && <>
+      <path fill="#282923" d="M4 2h24v21H19v4h7v3H6v-3h7v-4H4z" />
+      <path fill="#f5f3e9" d="M6 4h20v17H6z" /><path fill="#b9c3aa" d="M8 6h16v12H8z" />
+      <path fill="#282923" d="M11 9h2v2h-2zm8 0h2v2h-2zm-7 5h8v1h-8z" /><path fill="#f5f3e9" d="M9 28h14v1H9z" />
+    </>}
+    {kind === 'folder' && <>
+      <path fill="#282923" d="M2 6h11l3 3h14v20H2z" />
+      <path fill="#b8aa72" d="M4 8h8l3 3h13v16H4z" /><path fill="#e0d3a0" d="M3 13h26v14H3z" />
+      <path fill="#f7edc3" d="M4 14h24v2H4z" /><path fill="#282923" d="M10 19h12v2H10z" />
+    </>}
+    {kind === 'document' && <>
+      <path fill="#282923" d="M6 2h14l7 7v21H6z" /><path fill="#faf8ed" d="M8 4h11v7h6v17H8z" />
+      <path fill="#b8b8ab" d="M21 5l3 4h-3z" /><path fill="#55584e" d="M11 14h11v1H11zm0 4h11v1H11zm0 4h8v1h-8z" />
+    </>}
+    {kind === 'disk' && <>
+      <path fill="#282923" d="M4 2h21l4 4v24H4z" /><path fill="#b5beb3" d="M6 4h18l3 3v21H6z" />
+      <path fill="#faf8ed" d="M9 4h13v9H9zm0 15h15v9H9z" /><path fill="#282923" d="M18 4h3v7h-3zm-7 18h11v1H11zm0 3h9v1h-9z" />
+    </>}
+    {kind === 'mail' && <>
+      <path fill="#282923" d="M2 7h28v22H2z" /><path fill="#f5f3e9" d="M4 9h24v18H4z" />
+      <path fill="none" stroke="#282923" strokeWidth="1.5" d="m4 10 12 10 12-10M4 27l8-10m16 10-8-10" />
+      <path fill="#a2ad96" d="M23 4h6v7h-6z" />
+    </>}
+  </svg>
 }
 
-function SkillTag({ label, level }) {
-  return (
-    <div className="skill-tag">
-      <span className="skill-label">{label}</span>
-      <span className="skill-level">{level}</span>
-    </div>
-  )
+function ProjectDetail({ project }) {
+  return <article className="project-detail">
+    <div className="document-heading"><h2>{project.title}</h2>{project.period && <p className="date">{project.period}</p>}</div>
+    <p className="document-lead">{project.description}</p>
+    {project.tech && <p className="technology-line">{project.tech.join(' / ')}</p>}
+    {project.highlights && <ul className="detail-list">{project.highlights.map(item => <li key={item}>{item}</li>)}</ul>}
+  </article>
 }
 
-function ProjectCard({ title, period, description, tech, highlights }) {
-  return (
-    <div className="project-card">
-      <div className="project-header">
-        <div className="project-title">{title}</div>
-        {period && <div className="project-period">{period}</div>}
-      </div>
-      <p className="project-desc">{description}</p>
-      <div className="project-tech">
-        {tech.map((t, i) => <span key={i} className="tech-badge">{t}</span>)}
-      </div>
-      <ul className="project-highlights">
-        {highlights.map((h, i) => <li key={i}>{h}</li>)}
-      </ul>
+function About({ navigate }) {
+  const { t, data: { profile } } = useLocale()
+  return <>
+    <div className="about-heading">
+      <div><p className="wordmark" aria-hidden="true"><PixelWordmark /></p><h1>{t.name}</h1><p className="english-name">WU BOWEN / SOFTWARE ENGINEER</p></div>
+      <div className="hello-computer"><PixelIcon kind="computer" /><span>Hello, world.</span></div>
     </div>
-  )
+    <div className="intro-line"><strong>{profile.title}</strong><span>{profile.focus}</span></div>
+    <p className="about-summary">{profile.summary}</p>
+    <div className="about-footer">
+      <div className="current-note"><span className="square-dot" />{t.currentWork}<strong>{t.currentCompany}</strong><span>{t.currentRole}</span></div>
+      <button className="classic-button" onClick={() => navigate('projects')}>{t.browseProjects} <span aria-hidden="true">→</span></button>
+    </div>
+    <div className="file-footnote"><span>{t.since}</span><span>{t.updated} / {profile.updated}</span></div>
+  </>
 }
 
-function ExperienceCard({ dates, company, role, description, tech }) {
-  return (
-    <div className="exp-card">
-      <div className="exp-header">
-        <div className="exp-meta">
-          <span className="exp-dates">{dates}</span>
-          <span className="exp-company">{company}</span>
-        </div>
-        <div className="exp-role">{role}</div>
-      </div>
-      <p className="exp-desc">{description}</p>
-      <div className="exp-tech">
-        {tech.map((t, i) => <span key={i} className="tech-badge-sm">{t}</span>)}
-      </div>
-    </div>
-  )
+function Experience() {
+  const { t, data: { experiences } } = useLocale()
+  return <><div className="document-heading"><h1>{t.experience}</h1><p>{t.experienceSubtitle}</p></div>
+    {experiences.map(exp => <article className="experience-entry" key={exp.company}>
+      <p className="date">{exp.dates}</p><h2>{exp.company}</h2><p className="entry-role">{exp.role}</p>
+      <p>{exp.description}</p>{exp.highlights && <ul className="detail-list">{exp.highlights.map(item => <li key={item}>{item}</li>)}</ul>}
+      <p className="technology-line">{exp.tech.join(' / ')}</p>
+    </article>)}
+    <section className="education-entry"><h2>{t.education}</h2><p>{t.school}</p><p className="date">{t.schoolDates}</p></section>
+  </>
 }
 
-function MiniBar({ value, color }) {
-  const pct = Math.min(100, Math.max(10, value))
-  return (
-    <div className="mini-bar-track">
-      <div className={`mini-bar-fill ${color}`} style={{ width: `${pct}%` }} />
-    </div>
-  )
+function ProjectDirectory({ selected, select }) {
+  const { t, data: { projects, otherProjects } } = useLocale()
+  const all = [...projects, ...otherProjects]
+  if (selected !== null) return <><button className="back-link" onClick={() => select(null)}>← {t.backProjects}</button><ProjectDetail project={all[selected]} /></>
+  return <><div className="document-heading"><h1>{t.projects}</h1><p>{t.projectSummary}</p></div>
+    <p className="directory-path">BOWEN / WORK / PROJECTS</p>
+    <div className="directory-list">{all.map((project, index) => <button className="directory-row" key={project.title} onClick={() => select(index)}>
+      <PixelIcon kind={index < 4 ? 'folder' : 'document'} /><span className="directory-name"><strong>{project.title}</strong><span>{project.period || t.aiRole}</span></span><span className="file-type">{index < 4 ? t.featured : t.additional}</span><span className="row-arrow" aria-hidden="true">↗</span>
+    </button>)}</div>
+  </>
 }
 
-function CapacityBar({ value }) {
-  return (
-    <div className="capacity-bar-container">
-      <div className="capacity-bar-fill" style={{ width: `${value}%` }}>
-        <span className="capacity-number">{value}</span>
-      </div>
-    </div>
-  )
+function Skills() {
+  const { t, data: { skillGroups } } = useLocale()
+  return <><div className="document-heading"><h1>{t.skills}</h1><p>{t.skillsSubtitle}</p></div>
+    <div className="skills-table">{skillGroups.map(group => <section key={group.title}><h2>{group.title}</h2><p>{group.items.join(' · ')}</p></section>)}</div>
+  </>
+}
+
+function Contact() {
+  const { t, data: { profile } } = useLocale()
+  return <><div className="document-heading"><h1>{t.contact}</h1><p>LET'S BUILD SOMETHING.</p></div>
+    <div className="contact-illustration"><PixelIcon kind="mail" /><span>TO: WU BOWEN</span></div>
+    <dl className="contact-list"><div><dt>{t.email}</dt><dd><a href={`mailto:${profile.email}`}>{profile.email} ↗</a></dd></div><div><dt>{t.phone}</dt><dd><a href={`tel:${profile.phone.replace(/[^+\d]/g, '')}`}>{profile.phone} ↗</a></dd></div><div><dt>{t.blog}</dt><dd><a href={profile.blog} target="_blank" rel="noreferrer">blog.csdn.net/weixin_43548119 ↗</a></dd></div></dl>
+  </>
+}
+
+function PrintResume() {
+  const { t, data: { profile, skillGroups, projects, otherProjects } } = useLocale()
+  return <article className="print-resume"><h1>{t.name}</h1><p>{profile.title}｜{profile.focus}</p><p>{profile.email}｜{profile.phone}｜{profile.blog}</p><h2>{t.profile}</h2><p>{profile.summary}</p><h2>{t.coreSkills}</h2>{skillGroups.map(group => <p key={group.title}><strong>{group.title}{t.colon}</strong>{group.items.join(t.listSeparator)}</p>)}<Experience /><h2>{t.selectedProjects}</h2>{projects.map(project => <ProjectDetail key={project.title} project={project} />)}<h2>{t.otherProjects}</h2>{otherProjects.map(project => <ProjectDetail key={project.title} project={project} />)}</article>
 }
 
 function App() {
-  const today = new Date()
-  const dateStr = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`
+  const [languageMode, setLanguageMode] = useState(readLanguageMode)
+  const [browserLanguage, setBrowserLanguage] = useState(detectBrowserLanguage)
+  const language = languageMode === 'auto' ? browserLanguage : languageMode
+  const t = translations[language]
+  const data = language === 'zh' ? zhResume : enResume
+  const { profile, projects, otherProjects } = data
+  const files = fileDescriptors.map((file, index) => ({ ...file, ...t.files[index] }))
 
-  const skills = {
-    expert: ['Java 核心 & 并发编程', 'Spring Boot/Cloud/Alibaba', 'JVM 实战调优', 'MySQL/PostgreSQL/SQLServer', 'LangChain / LangGraph', 'RAG + RAGAS', 'FastAPI / SpringAI', '微服务架构'],
-    familiar: ['分布式事务/锁/一致性', 'Redis / RocketMQ', 'Elasticsearch', 'ShardingSphere 分库分表', 'Dense/Sparse 混合检索', 'ReRanker 模型重排', 'P-tuning / LoRA 微调', 'MoE / Transformer 原理'],
-    frontend: ['HTML / CSS / JS', 'Vue.js', 'Chroma / Milvus', 'UnstructuredLoader', 'OCR 识别'],
+  useEffect(() => {
+    const onLanguageChange = () => setBrowserLanguage(detectBrowserLanguage())
+    const onStorage = event => { if (event.key === LANGUAGE_KEY || event.key === null) setLanguageMode(readLanguageMode()) }
+    window.addEventListener('languagechange', onLanguageChange)
+    window.addEventListener('storage', onStorage)
+    return () => { window.removeEventListener('languagechange', onLanguageChange); window.removeEventListener('storage', onStorage) }
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'
+    document.documentElement.dataset.language = language
+    document.title = t.pageTitle
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t.description)
+  }, [language, t])
+
+  function changeLanguage(mode) { setLanguageMode(mode); saveLanguageMode(mode) }
+
+  const [active, setActive] = useState(() => files.some(file => file.id === location.hash.slice(1)) ? location.hash.slice(1) : 'about')
+  const [opened, setOpened] = useState(true)
+  const [maximized, setMaximized] = useState(false)
+  const [selected, setSelected] = useState(null)
+  const [startOpen, setStartOpen] = useState(false)
+  const [menu, setMenu] = useState(null)
+  const [helpOpen, setHelpOpen] = useState(true)
+  const [helpRequested, setHelpRequested] = useState(false)
+  const [clock, setClock] = useState(new Date())
+  const bodyRef = useRef(null)
+  const startRef = useRef(null)
+  const menuRef = useRef(null)
+  const activeFile = files.find(file => file.id === active)
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 60000)
+    const onKey = event => { if (event.key === 'Escape') { setMenu(null); setStartOpen(false) } }
+    const onHash = () => { const id = location.hash.slice(1); if (fileDescriptors.some(file => file.id === id)) { setActive(id); setSelected(null); setOpened(true) } }
+    const outside = event => { if (!startRef.current?.contains(event.target)) setStartOpen(false); if (!menuRef.current?.contains(event.target)) setMenu(null) }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', outside)
+    window.addEventListener('hashchange', onHash)
+    return () => { clearInterval(timer); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', outside); window.removeEventListener('hashchange', onHash) }
+  }, [])
+
+  function resetDocumentPosition() {
+    if (bodyRef.current) { bodyRef.current.scrollTop = 0; bodyRef.current.focus({ preventScroll: true }) }
+    if (window.matchMedia('(max-width: 680px)').matches) window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
-  const experiences = [
-    {
-      dates: '2023.06 — 2025.10',
-      company: '成都医云方数字科技有限公司',
-      role: '后端工程师',
-      description: '主导构建 DRG/DIP 医保支付一体化平台从0到1的系统架构，成功在100余家医院落地实施。领导团队完成 ERP & CRM 全生命周期系统的设计与开发，系统稳定支撑公司年均10亿元的销售业务高效运转。负责公司 AI 大模型应用开发，根据公司业务进行大模型微调，赋能公司多个核心产品。',
-      tech: ['Java', 'Spring Cloud Alibaba', 'MySQL', 'PostgreSQL', 'Dubbo', 'Redis', 'LangChain', 'LangGraph', 'FastAPI', 'Milvus', 'Flowable', 'Elasticsearch']
-    },
-    {
-      dates: '2019.06 — 2023.06',
-      company: '成都思多科医疗科技有限公司',
-      role: 'Java 开发',
-      description: '主要负责公司项目架构设计、核心功能开发维护、项目上线部署及前端相关页面开发。主导云影线上会诊系统（互联网医院）的设计与开发，核心功能包括异步/同步会诊、订单预约、在线支付、报告编辑等。',
-      tech: ['Java', 'Spring Cloud', 'MySQL', 'MyBatis', 'Redis', 'OSS', 'Zookeeper', 'Quartz', 'Docker', 'Vue']
-    }
-  ]
+  function navigate(id) {
+    setActive(id); setSelected(null); setOpened(true); setMenu(null); setStartOpen(false)
+    history.replaceState(null, '', `#${id}`)
+    resetDocumentPosition()
+  }
+  function selectProject(index) { setSelected(index); resetDocumentPosition() }
+  const time = new Intl.DateTimeFormat(language === 'zh' ? 'zh-CN' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(clock)
 
-  const projects = [
-    {
-      title: 'ERP AI 智能助手',
-      period: '2025.6 — 2025.10',
-      description: '基于 LangChain + LangGraph 框架开发多个 Agent + WorkFlow 实现智能服务助手，聚焦多轮对话管理、多任务链路执行和工具调用能力。',
-      tech: ['LangChain', 'LangGraph', 'FastAPI', 'Milvus', 'UnstructuredLoader', 'RAGAS', 'DeepSeek-V3'],
-      highlights: [
-        '工具函数模块：提取 ERP 业务为 LangChain 工具，绑定只读/敏感操作分类',
-        '身份权限模块：通过 interrupt_before 中断敏感操作，RedisSaver 保存上下文',
-        '多 Agent 调度：主 Agent 居中调度商务/采购/质管/财务四个子工作流',
-        '动态路由：add_conditional_edges 实现子工作流动态路由，dialog_stack 管理状态'
-      ]
-    },
-    {
-      title: '基于大模型的 RAG 医保知识库系统',
-      period: '2025.1 — 2025.10',
-      description: '针对医保领域大模型知识滞后、幻觉率高的问题，构建 RAG 系统实现实时知识更新与可验证回答，问答准确率从 62% 显著提升。',
-      tech: ['LangChain', 'LangGraph', 'FastAPI', 'Milvus', 'PyMuPDF', 'RAGAS', 'bge-large-zh-v1.5', 'BM25', 'DeepSeek-V3'],
-      highlights: [
-        'Milvus 分布式集群 Docker 部署，弹性扩展节点',
-        'PDF/PPT 解析：PyMuPDF + UnstructuredLoader (hi_res) + Tesseract OCR',
-        '混合检索：Dense 向量(bge-large) + Sparse 向量(BM25/DAAT) + ReRanker 重排',
-        '两层评估：Corrective RAG + Adaptive RAG，输入关联性 + 检索相关性双重评估'
-      ]
-    },
-    {
-      title: '自研 ERP 平台',
-      period: '2025.1 — 2025.6',
-      description: '新一代 ERP 系统支撑公司十亿销售额规模，订单处理能力提升，财务月结效率从 7 天缩短至 2 天。',
-      tech: ['Java', 'Spring Cloud Alibaba', 'PostgreSQL', 'Dubbo', 'Redis', 'RocketMQ', 'Elasticsearch', 'Flowable', 'SSE'],
-      highlights: [
-        '微服务架构：Dubbo RPC + Redis 热点缓存 + 高可用部署',
-        '全域主数据管理：统一数据模型 + 版本控制 + ES 多维度实时检索（毫秒级）',
-        '供应链核心模块：资料变更 → 审批流 → 采购计划/订单闭环',
-        '事件驱动：RocketMQ 异步解耦，吞吐量提升 3 倍'
-      ]
-    },
-    {
-      title: 'DRG/DIP 医保支付一体化平台',
-      period: '2023.12 — 2025.1',
-      description: '为医院客户提供智能结算与质控系统，赋能医院 DRG/DIP 支付改革转型，已上线 100+ 医院。',
-      tech: ['Java', 'Spring Cloud Alibaba', 'SQLServer', 'PostgreSQL', 'Dubbo', 'Redis', 'RocketMQ', 'ShardingSphere'],
-      highlights: [
-        '高并发数据处理：分批多线程 + 缓存 + 消息中间件',
-        '分组核心：策略/代理/构建者/装饰器设计模式',
-        'RocketMQ 异步解耦核心业务，降低数据不一致风险',
-        'ShardingSphere 千万级数据分表，JPA 二次封装解决多数据库兼容'
-      ]
-    },
-    {
-      title: '病案首页 & 结算清单质控引擎',
-      period: '2023.12 — 2025.1',
-      description: 'Groovy 动态规则引擎 + 高并发质控，单份病案首页质控从 15s 降至 2s 内，支撑单日 10万+ 份批量质检。',
-      tech: ['Java', 'Spring Boot', 'Groovy', 'Dubbo', 'Redis'],
-      highlights: [
-        'Groovy 脚本动态加载规则引擎，预编译 + 缓存，支撑万级规则高效执行',
-        'Dubbo 服务拆分 + Redis 缓存预加载核心码表',
-        '平均质控耗时：15s → 2s 以内'
-      ]
-    },
-    {
-      title: 'CRM 客户关系管理系统',
-      period: '2023.6 — 2023.12',
-      description: '打通民营医院、KA 客户及会员的数据与服务体系，实现精细化运营与客户生命周期价值挖掘。',
-      tech: ['Java', 'Spring Cloud Alibaba', 'Elasticsearch', 'MySQL', 'Dubbo', 'Redis', 'Groovy'],
-      highlights: [
-        'ES 构建客户行为实时检索，查询响应时间秒级 → 毫秒',
-        'Redis 分布式锁 + 缓存策略应对高并发',
-        'Groovy 动态规则引擎配置客户分群与触达策略'
-      ]
-    },
-    {
-      title: '云影线上会诊系统（互联网医院）',
-      period: '2021.1 — 2023.6',
-      description: '超声/CT/MR 互联网医院，简化体检流程，支持远程实时会诊与 AI 辅助筛查。',
-      tech: ['Java', 'Spring Cloud', 'MySQL', 'Redis', 'OSS', '微信支付', 'Zookeeper', 'Quartz'],
-      highlights: [
-        '雪花算法保证订单 ID 唯一性',
-        '分布式锁实现抢单模块',
-        'Redis 缓存高频数据（点赞/评论）',
-        'JWT + Redis 管理 Token 过期，OSS 文件上传下载',
-        'Zuul 过滤器兼容老项目 URL，灰度发布方案落地'
-      ]
-    }
-  ]
+  return <LocaleContext.Provider value={{ t, data }}>
+    <div className="desktop-shell">
+      <header className="system-menu"><a className="system-brand" href="#about" onClick={event => { event.preventDefault(); navigate('about') }}><span className="brand-chip" aria-hidden="true">B</span>BOWEN OS</a>
+        <nav className="menu-actions" aria-label={t.systemMenu} ref={menuRef}>
+          <div className="menu-parent"><button aria-expanded={menu === 'file'} onClick={() => setMenu(menu === 'file' ? null : 'file')}>{t.file}</button>{menu === 'file' && <div className="system-dropdown"><button onClick={() => navigate('about')}>{t.openProfile}</button><button onClick={() => { setMenu(null); window.print() }}>{t.printFull}…</button><hr /><button onClick={() => { setOpened(false); setMenu(null) }}>{t.closeWindow}</button></div>}</div>
+          <div className="menu-parent"><button aria-expanded={menu === 'view'} onClick={() => setMenu(menu === 'view' ? null : 'view')}>{t.view}</button>{menu === 'view' && <div className="system-dropdown">{files.map(file => <button key={file.id} onClick={() => navigate(file.id)}>{file.label}</button>)}<hr /><button onClick={() => { setMaximized(!maximized); setOpened(true); setMenu(null) }}>{maximized ? t.restoreWindow : t.enlargeWindow}</button></div>}</div>
+          <button onClick={() => { setHelpOpen(true); setHelpRequested(true); setMaximized(false) }} aria-controls="desktop-help">{t.help}</button>
+        </nav><span className="menu-right">PERSONAL COMPUTER <span className="menu-separator">/</span> <span className="system-date">2026</span></span><div className="locale-switch"><label className="visually-hidden" htmlFor="site-language">{t.language}</label><select id="site-language" value={languageMode} onChange={event => changeLanguage(event.target.value)}><option value="auto">{t.automatic} / {language === 'zh' ? '中' : 'EN'}</option><option value="zh">中文</option><option value="en">English</option></select></div>
+      </header>
 
-  return (
-    <div className="resume-body">
-      <AtmospherePanel
-        name="伍博文 / Wu Bowen"
-        title="Backend Engineer & AI Developer"
-        email="834872527@qq.com"
-      />
+      <main className={`desktop ${maximized ? 'desktop-maximized' : ''}`} aria-label={t.desktop}>
+        <nav className="desktop-files" aria-label={t.resumeFiles}>{files.map(file => <button className={`desktop-file ${active === file.id && opened ? 'selected' : ''}`} key={file.id} onClick={() => navigate(file.id)} aria-current={active === file.id && opened ? 'page' : undefined}><PixelIcon kind={file.kind} /><span>{file.label}</span></button>)}</nav>
 
-      <div className="panel-data">
-        {/* Status */}
-        <SectionHeader title="CURRENT STATUS" date={dateStr} />
-        <div className="hero-metric">
-          <div className="hero-number">06</div>
-          <div className="hero-unit">yrs active · 后端工程师 · AI 开发</div>
-        </div>
-
-        {/* Skills */}
-        <div className="section-block">
-          <SectionHeader title="TECHNICAL SKILLS" />
-          <div className="skill-group">
-            <div className="skill-group-label">精通</div>
-            <div className="skill-tags">
-              {skills.expert.map((s, i) => <SkillTag key={i} label={s} level="精通" />)}
+        <div className="desktop-workspace">
+          {opened ? <section className={`main-window classic-window ${maximized ? 'is-maximized' : ''}`} aria-label={activeFile.label}>
+            <div className="window-titlebar" onDoubleClick={() => setMaximized(!maximized)}><span className="window-emblem" aria-hidden="true"><PixelIcon kind={activeFile.kind} /></span><span className="window-title" aria-live="polite">{active === 'projects' && selected !== null ? [...projects, ...otherProjects][selected].title : activeFile.name}</span><span className="window-controls"><button aria-label={t.minimizeWindow} onClick={() => setOpened(false)}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 9h8" /></svg></button><button aria-label={maximized ? t.restoreWindow : t.maximizeWindow} onClick={() => setMaximized(!maximized)}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2h8v8H2zM2 4h8" /></svg></button><button aria-label={t.closeWindow} onClick={() => setOpened(false)}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6m0-6-6 6" /></svg></button></span></div>
+            <div className="window-toolbar"><span><span className="toolbar-drive">C:</span> / BOWEN / {activeFile.extension === 'DIR' ? 'PROJECTS' : activeFile.name}</span><button onClick={() => window.print()} title={t.printFull}>{t.print}</button></div>
+            <div className={`window-body ${active === 'about' ? 'about-body' : ''}`} ref={bodyRef} tabIndex={-1}>
+              {active === 'about' && <About navigate={navigate} />}
+              {active === 'experience' && <Experience />}
+              {active === 'projects' && <ProjectDirectory selected={selected} select={selectProject} />}
+              {active === 'skills' && <Skills />}
+              {active === 'contact' && <Contact />}
             </div>
-          </div>
-          <div className="skill-group">
-            <div className="skill-group-label">熟悉</div>
-            <div className="skill-tags">
-              {skills.familiar.map((s, i) => <SkillTag key={i} label={s} level="熟悉" />)}
-            </div>
-          </div>
-          <div className="skill-group">
-            <div className="skill-group-label">其他</div>
-            <div className="skill-tags">
-              {skills.frontend.map((s, i) => <SkillTag key={i} label={s} level="熟练" />)}
-            </div>
-          </div>
-        </div>
+            <footer className="window-status"><span>{active === 'projects' ? t.projectCount : t.resume}<span className="status-divider">│</span>{activeFile.extension} {t.fileSuffix}</span><span>{t.updatedContent} {profile.updated}</span><span className="resize-grip" aria-hidden="true" /></footer>
+          </section> : <div className="desktop-empty"><PixelIcon kind={activeFile.kind} /><p>{t.windowHidden}</p><button className="classic-button" onClick={() => setOpened(true)}>{t.reopen} {activeFile.label}</button></div>}
 
-        {/* Work Experience */}
-        <div className="section-block">
-          <SectionHeader title="WORK EXPERIENCE" />
-          {experiences.map((exp, i) => (
-            <ExperienceCard key={i} {...exp} />
-          ))}
+          {!maximized && <aside className={`desktop-aside ${helpRequested && helpOpen ? 'mobile-help' : ''}`}>
+            <section className="classic-window project-index"><div className="small-titlebar"><PixelIcon kind="folder" /><h2>{t.diskDirectory}</h2><span>7 ITEMS</span></div><div className="index-content"><p className="index-path">C:\BOWEN\WORK</p>{projects.map((project, index) => <button key={project.title} onClick={() => { navigate('projects'); setSelected(index) }}><PixelIcon kind="folder" /><span>{project.title}</span></button>)}<button className="index-all" onClick={() => navigate('projects')}>{t.allProjects} →</button></div><div className="index-footer">{t.chooseFolder}</div></section>
+            {helpOpen && <section className="readme-note" id="desktop-help" aria-label={t.instructions}><div className="note-title"><h2>READ ME FIRST</h2><button aria-label={t.closeHelp} onClick={() => { setHelpOpen(false); setHelpRequested(false) }}>×</button></div><p>{t.hello}</p><p>{t.guide}</p><p>{t.printGuide}</p><span className="note-signature">— Bowen</span></section>}
+            <div className="desktop-stamp">BUILT WITH CARE.<br />ONE FILE AT A TIME.<span>{t.desktopCaption}</span></div>
+          </aside>}
         </div>
+      </main>
 
-        {/* Projects */}
-        <div className="section-block">
-          <SectionHeader title="PROJECT HIGHLIGHTS" />
-          {projects.map((proj, i) => (
-            <ProjectCard key={i} {...proj} />
-          ))}
-        </div>
-
-        {/* Education */}
-        <div className="section-block">
-          <SectionHeader title="EDUCATION" />
-          <div className="edu-card">
-            <div className="edu-header">
-              <span className="edu-dates">2015.09 — 2019.06</span>
-              <span className="edu-school">四川大学锦江学院</span>
-            </div>
-            <div className="edu-degree">软件工程 · 本科</div>
-          </div>
-        </div>
-
-        {/* Contact */}
-        <div className="section-block">
-          <SectionHeader title="CONTACT" />
-          <div className="contact-row">
-            <div className="contact-item">
-              <span className="micro-label">EMAIL</span>
-              <span className="contact-value">834872527@qq.com</span>
-            </div>
-            <div className="contact-item">
-              <span className="micro-label">PHONE</span>
-              <span className="contact-value">186-0837-5837</span>
-            </div>
-            <div className="contact-item">
-              <span className="micro-label">BLOG</span>
-              <span className="contact-value">blog.csdn.net/weixin_43548119</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Core expertise bar */}
-        <div className="section-block">
-          <span className="micro-label">CORE EXPERTISE INDEX</span>
-          <CapacityBar value={82} />
-        </div>
-      </div>
+      <footer className="taskbar"><div className="start-container" ref={startRef}><button className={`start-button ${startOpen ? 'pressed' : ''}`} aria-expanded={startOpen} aria-controls="start-menu" onClick={() => setStartOpen(!startOpen)}><span className="brand-chip" aria-hidden="true">B</span>{t.start}</button>{startOpen && <nav id="start-menu" className="start-menu" aria-label={t.startMenu}><div className="start-menu-brand">BOWEN <span>PERSONAL EDITION</span></div>{files.map(file => <button key={file.id} onClick={() => navigate(file.id)}><PixelIcon kind={file.kind} />{file.label}</button>)}<hr /><button onClick={() => { setStartOpen(false); window.print() }}><PixelIcon kind="document" />{t.printFull}</button></nav>}</div><span className="taskbar-separator" /><button className={`task-button ${opened ? 'task-active' : ''}`} onClick={() => setOpened(!opened)} aria-label={opened ? t.hideResume : t.restoreResume}><PixelIcon kind={activeFile.kind} /><span>{activeFile.name}</span></button><span className="taskbar-message">{t.welcome}</span><div className="taskbar-clock" title={Intl.DateTimeFormat().resolvedOptions().timeZone}><span className="online-dot" aria-hidden="true" /><time>{time}</time><span className="clock-zone">LOCAL</span></div></footer>
     </div>
-  )
+    <PrintResume />
+  </LocaleContext.Provider>
 }
 
 export default App

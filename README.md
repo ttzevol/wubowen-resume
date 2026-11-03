@@ -1,16 +1,37 @@
-# React + Vite
+# Bowen OS — Personal Resume
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A bilingual personal resume styled as a 1990s desktop, built with React and Vite.
 
-Currently, two official plugins are available:
+**Website:** https://ttzevol.github.io/wubowen-resume/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Pixel icons, document windows, a project directory, and a working taskbar.
+- Chinese and English content with automatic browser-language selection.
+- A manual language preference that persists across visits; select Auto to follow the browser again.
+- Responsive layouts for desktop and mobile.
+- A print view containing the complete resume in the selected language.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Development
 
-## Expanding the ESLint configuration
+```sh
+npm ci
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Validation and production build
+
+```sh
+npm run lint
+npm run build
+```
+
+## Content
+
+Chinese resume data is in `src/resume-data.js`; English data is in `src/resume-data-en.js`. Interface translations and language preference handling are in `src/i18n.js`.
+
+Automatic mode uses the first supported Chinese or English language in the browser's ordered preferences, falling back to English. Chinese language variants use the Simplified Chinese version. Language selection happens in the browser; manual preferences are stored locally when available.
+
+## Deployment
+
+The GitHub Pages workflow builds and deploys pushes to `main`. The application base path is `/wubowen-resume/`.

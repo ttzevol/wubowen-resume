@@ -54,12 +54,17 @@ function PixelIcon({ kind = 'document', className = '' }) {
   </svg>
 }
 
+function DetailList({ items }) {
+  const { t } = useLocale()
+  return <ul className="detail-list">{items.map(item => typeof item === 'string' ? <li key={item}>{item}</li> : <li key={item.lead}><strong>{item.lead}{t.colon}</strong>{item.text}</li>)}</ul>
+}
+
 function ProjectDetail({ project }) {
   return <article className="project-detail">
     <div className="document-heading"><h2>{project.title}</h2>{project.period && <p className="date">{project.period}</p>}</div>
     <p className="document-lead">{project.description}</p>
     {project.tech && <p className="technology-line">{project.tech.join(' / ')}</p>}
-    {project.highlights && <ul className="detail-list">{project.highlights.map(item => <li key={item}>{item}</li>)}</ul>}
+    {project.highlights && <DetailList items={project.highlights} />}
   </article>
 }
 
@@ -85,7 +90,7 @@ function Experience() {
   return <><div className="document-heading"><h1>{t.experience}</h1><p>{t.experienceSubtitle}</p></div>
     {experiences.map(exp => <article className="experience-entry" key={exp.company}>
       <p className="date">{exp.dates}</p><h2>{exp.company}</h2><p className="entry-role">{exp.role}</p>
-      <p>{exp.description}</p>{exp.highlights && <ul className="detail-list">{exp.highlights.map(item => <li key={item}>{item}</li>)}</ul>}
+      {exp.description && <p>{exp.description}</p>}{exp.highlights && <DetailList items={exp.highlights} />}
       <p className="technology-line">{exp.tech.join(' / ')}</p>
     </article>)}
     <section className="education-entry"><h2>{t.education}</h2><p>{t.school}</p><p className="date">{t.schoolDates}</p></section>
@@ -96,10 +101,10 @@ function ProjectDirectory({ selected, select }) {
   const { t, data: { projects, otherProjects } } = useLocale()
   const all = [...projects, ...otherProjects]
   if (selected !== null) return <><button className="back-link" onClick={() => select(null)}>← {t.backProjects}</button><ProjectDetail project={all[selected]} /></>
-  return <><div className="document-heading"><h1>{t.projects}</h1><p>{t.projectSummary}</p></div>
+  return <><div className="document-heading"><h1>{t.projects}</h1><p>{t.projectSummary(projects.length, otherProjects.length)}</p></div>
     <p className="directory-path">BOWEN / WORK / PROJECTS</p>
     <div className="directory-list">{all.map((project, index) => <button className="directory-row" key={project.title} onClick={() => select(index)}>
-      <PixelIcon kind={index < 4 ? 'folder' : 'document'} /><span className="directory-name"><strong>{project.title}</strong><span>{project.period || t.aiRole}</span></span><span className="file-type">{index < 4 ? t.featured : t.additional}</span><span className="row-arrow" aria-hidden="true">↗</span>
+      <PixelIcon kind={index < projects.length ? 'folder' : 'document'} /><span className="directory-name"><strong>{project.title}</strong><span>{project.period || t.aiRole}</span></span><span className="file-type">{index < projects.length ? t.featured : t.additional}</span><span className="row-arrow" aria-hidden="true">↗</span>
     </button>)}</div>
   </>
 }
@@ -212,11 +217,11 @@ function App() {
               {active === 'skills' && <Skills />}
               {active === 'contact' && <Contact />}
             </div>
-            <footer className="window-status"><span>{active === 'projects' ? t.projectCount : t.resume}<span className="status-divider">│</span>{activeFile.extension} {t.fileSuffix}</span><span>{t.updatedContent} {profile.updated}</span><span className="resize-grip" aria-hidden="true" /></footer>
+            <footer className="window-status"><span>{active === 'projects' ? t.projectCount(projects.length + otherProjects.length) : t.resume}<span className="status-divider">│</span>{activeFile.extension} {t.fileSuffix}</span><span>{t.updatedContent} {profile.updated}</span><span className="resize-grip" aria-hidden="true" /></footer>
           </section> : <div className="desktop-empty"><PixelIcon kind={activeFile.kind} /><p>{t.windowHidden}</p><button className="classic-button" onClick={() => setOpened(true)}>{t.reopen} {activeFile.label}</button></div>}
 
           {!maximized && <aside className={`desktop-aside ${helpRequested && helpOpen ? 'mobile-help' : ''}`}>
-            <section className="classic-window project-index"><div className="small-titlebar"><PixelIcon kind="folder" /><h2>{t.diskDirectory}</h2><span>7 ITEMS</span></div><div className="index-content"><p className="index-path">C:\BOWEN\WORK</p>{projects.map((project, index) => <button key={project.title} onClick={() => { navigate('projects'); setSelected(index) }}><PixelIcon kind="folder" /><span>{project.title}</span></button>)}<button className="index-all" onClick={() => navigate('projects')}>{t.allProjects} →</button></div><div className="index-footer">{t.chooseFolder}</div></section>
+            <section className="classic-window project-index"><div className="small-titlebar"><PixelIcon kind="folder" /><h2>{t.diskDirectory}</h2><span>{projects.length + otherProjects.length} ITEMS</span></div><div className="index-content"><p className="index-path">C:\BOWEN\WORK</p>{projects.map((project, index) => <button key={project.title} onClick={() => { navigate('projects'); setSelected(index) }}><PixelIcon kind="folder" /><span>{project.title}</span></button>)}<button className="index-all" onClick={() => navigate('projects')}>{t.allProjects} →</button></div><div className="index-footer">{t.chooseFolder}</div></section>
             {helpOpen && <section className="readme-note" id="desktop-help" aria-label={t.instructions}><div className="note-title"><h2>READ ME FIRST</h2><button aria-label={t.closeHelp} onClick={() => { setHelpOpen(false); setHelpRequested(false) }}>×</button></div><p>{t.hello}</p><p>{t.guide}</p><p>{t.printGuide}</p><span className="note-signature">— Bowen</span></section>}
             <div className="desktop-stamp">BUILT WITH CARE.<br />ONE FILE AT A TIME.<span>{t.desktopCaption}</span></div>
           </aside>}

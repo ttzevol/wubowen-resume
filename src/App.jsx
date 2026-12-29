@@ -126,7 +126,7 @@ function Contact() {
 
 function PrintResume() {
   const { t, data: { profile, skillGroups, projects, otherProjects } } = useLocale()
-  return <article className="print-resume"><h1>{t.name}</h1><p>{profile.title}｜{profile.focus}</p><p>{profile.email}｜{profile.phone}｜{profile.blog}</p><h2>{t.profile}</h2><p>{profile.summary}</p><h2>{t.coreSkills}</h2>{skillGroups.map(group => <p key={group.title}><strong>{group.title}{t.colon}</strong>{group.items.join(t.listSeparator)}</p>)}<Experience /><h2>{t.selectedProjects}</h2>{projects.map(project => <ProjectDetail key={project.title} project={project} />)}<h2>{t.otherProjects}</h2>{otherProjects.map(project => <ProjectDetail key={project.title} project={project} />)}</article>
+  return <article className="print-resume"><h1>{t.name}</h1><p>{profile.title}{t.printSeparator}{profile.focus}</p><p>{profile.email}{t.printSeparator}{profile.phone}{t.printSeparator}{profile.blog}</p><h2>{t.profile}</h2><p>{profile.summary}</p><h2>{t.coreSkills}</h2>{skillGroups.map(group => <p key={group.title}><strong>{group.title}{t.colon}</strong>{group.items.join(t.listSeparator)}</p>)}<Experience /><h2>{t.selectedProjects}</h2>{projects.map(project => <ProjectDetail key={project.title} project={project} />)}<h2>{t.otherProjects}</h2>{otherProjects.map(project => <ProjectDetail key={project.title} project={project} />)}</article>
 }
 
 function App() {

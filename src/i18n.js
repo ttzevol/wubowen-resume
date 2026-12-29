@@ -28,7 +28,7 @@ export function saveLanguageMode(mode) {
 export const translations = {
   zh: {
     files: [{ label: '关于我', name: '关于我.txt' }, { label: '工作经历', name: '工作经历.doc' }, { label: '项目档案', name: '项目档案' }, { label: '技术清单', name: '技术清单.sys' }, { label: '联系我', name: '联系我.msg' }],
-    name: '伍博文', colon: '：', listSeparator: '、', currentWork: '当前工作', currentCompany: '狂想代码 / Crazy Idea', currentRole: 'Ocean Platform 核心模块负责人', browseProjects: '浏览项目档案', since: '从 2019 年开始，持续构建业务系统。', updated: '更新',
+    name: '伍博文', colon: '：', listSeparator: '、', printSeparator: '｜', currentWork: '当前工作', currentCompany: '狂想代码 / Crazy Idea', currentRole: 'Ocean Platform 核心模块负责人', browseProjects: '浏览项目档案', since: '从 2019 年开始，持续构建业务系统。', updated: '更新',
     experience: '工作经历', experienceSubtitle: '企业业务系统与 AI 应用开发', education: '教育背景', school: '四川大学锦江学院 · 软件工程 · 本科', schoolDates: '2015.09 — 2019.06',
     projects: '项目档案', projectSummary: (selected, additional) => `${selected} 个重点项目 / ${additional} 个其他代表项目`, backProjects: '返回项目目录', aiRole: '狂想代码 · AI 应用开发', featured: '重点项目', additional: '代表项目', skills: '技术清单', skillsSubtitle: '从领域建模到 AI 集成',
     contact: '保持联系', email: '电子邮件', phone: '电话', blog: '技术博客', profile: '个人简介', coreSkills: '核心技能', selectedProjects: '重点项目', otherProjects: '其他代表项目',
@@ -40,7 +40,7 @@ export const translations = {
   },
   en: {
     files: [{ label: 'About', name: 'About.txt' }, { label: 'Experience', name: 'Experience.doc' }, { label: 'Projects', name: 'Projects' }, { label: 'Skills', name: 'Skills.sys' }, { label: 'Contact', name: 'Contact.msg' }],
-    name: 'Bowen Wu', colon: ': ', listSeparator: ', ', currentWork: 'CURRENT WORK', currentCompany: 'Crazy Idea', currentRole: 'Ocean Platform · Core Module Owner', browseProjects: 'Explore projects', since: 'Building business systems since 2019.', updated: 'Updated',
+    name: 'Bowen Wu', colon: ': ', listSeparator: ', ', printSeparator: ' | ', currentWork: 'CURRENT WORK', currentCompany: 'Crazy Idea', currentRole: 'Ocean Platform · Core Module Owner', browseProjects: 'Explore projects', since: 'Building business systems since 2019.', updated: 'Updated',
     experience: 'Experience', experienceSubtitle: 'Enterprise systems & AI applications', education: 'Education', school: "Jinjiang College, Sichuan University · Bachelor's Degree in Software Engineering", schoolDates: 'Sep 2015 — Jun 2019',
     projects: 'Projects', projectSummary: (selected, additional) => `${selected} selected projects / ${additional} additional projects`, backProjects: 'Back to projects', aiRole: 'Crazy Idea · AI Application Development', featured: 'Selected', additional: 'Additional', skills: 'Skills', skillsSubtitle: 'From domain modeling to AI integration',
     contact: 'Get in touch', email: 'Email', phone: 'Phone', blog: 'Technical blog', profile: 'Profile', coreSkills: 'Skills', selectedProjects: 'Selected Projects', otherProjects: 'Additional Projects',

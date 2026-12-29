@@ -276,6 +276,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5px 0; }
   .print-resume p, .print-resume .document-lead, .print-resume .detail-list { font-size: 10pt !important; line-height: 1.65 !important; }
   .print-resume .detail-list li { margin-bottom: 5px; }
   .print-resume .date, .print-resume .technology-line { color: #333; }
+  .print-resume > h2,
+  .print-resume .document-heading,
+  .print-resume .experience-entry > h2,
+  .print-resume .experience-entry > .entry-role,
+  .print-resume .project-detail > .document-lead,
+  .print-resume .project-detail > .technology-line,
+  .print-resume .education-entry > h2 { break-after: avoid; page-break-after: avoid; }
+  .print-resume .document-heading,
+  .print-resume .detail-list li,
+  .print-resume p { break-inside: avoid; page-break-inside: avoid; }
 }
 
 /* Language control stays available in both desktop and mobile layouts. */
